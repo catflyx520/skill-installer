@@ -157,7 +157,7 @@ A public web page may not write files on your computer, so `skill-installer ui` 
 npm test
 ```
 
-There are 35 end to end tests. They use temporary folders and fake plugin commands, so they never touch your real configuration. GitHub Actions runs them on every push and pull request with Node 18, 20 and 22.
+There are 40 end to end tests. They use temporary folders and fake plugin commands, so they never touch your real configuration. GitHub Actions runs them on every push and pull request, on Linux, macOS and Windows, with Node 18, 20, 22 and 24.
 
 ```
 bin/skill-installer.mjs   command line entry and argument parsing

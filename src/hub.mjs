@@ -59,9 +59,10 @@ export function readSkillMeta(dir) {
 // Finds every folder containing a SKILL.md, up to 5 levels deep.
 export function discoverSkills(root) {
   const found = [];
+  const unusable = [];
   const walk = (dir, depth) => {
     if (fs.existsSync(path.join(dir, 'SKILL.md'))) {
-      found.push(readSkillMeta(dir));
+      try { found.push(readSkillMeta(dir)); } catch (e) { unusable.push(e); }
       return; // a skill's own subfolders are not separate skills
     }
     if (depth >= 5) return;
@@ -73,6 +74,9 @@ export function discoverSkills(root) {
     for (const name of dirs) walk(path.join(dir, name), depth + 1);
   };
   walk(root, 0);
+  // One skill that cannot be read must not block the others. Alone, it is the error.
+  if (found.length === 0 && unusable.length) throw unusable[0];
+  for (const e of unusable) console.error(`Skipped: ${e.message}`);
   // A repository may ship the same skill in several folders; keep the first one found.
   return found.filter((s, i) => found.findIndex((x) => x.name === s.name) === i);
 }

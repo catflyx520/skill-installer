@@ -11,12 +11,22 @@ export const isName = (s) => typeof s === 'string' && SAFE_NAME.test(s);
 export const isRepo = (s) => typeof s === 'string' && REPO.test(s);
 export const isPluginId = (s) => typeof s === 'string' && s.split('@').length <= 2 && s.split('@').every(isName);
 
+// Whether a bare command name is on PATH, with the endings Windows adds by itself.
+const endings = process.platform === 'win32' ? (process.env.PATHEXT || '.COM;.EXE;.BAT;.CMD').split(';') : [''];
+const onPath = (cmd) => (process.env.PATH || '').split(path.delimiter)
+  .some((dir) => endings.some((end) => fs.existsSync(path.join(dir, cmd + end))));
+
 // Runs a tool's CLI. It goes through a shell because on Windows `codex` is a .cmd
 // shim, so every argument must be a plain token. Callers validate what users send;
 // this is the last check. SKILL_INSTALLER_<TOOL>_BIN lets tests swap in a fake tool.
 function run(tool, args) {
   for (const a of args) if (!/^[\w.@/-]+$/.test(a)) throw new Error(`Unsafe argument: ${a}`);
   const bin = process.env[`SKILL_INSTALLER_${tool.toUpperCase()}_BIN`] || tool;
+  // Looked up here: the shell's own "not found" message is in the system's language and
+  // encoding, so it can neither be recognized nor shown.
+  if (/^[\w.-]+$/.test(bin) && !onPath(bin)) {
+    return Promise.resolve({ code: 127, stdout: '', stderr: `The "${tool}" command was not found.` });
+  }
   return new Promise((resolve) => {
     const child = exec(`${bin} ${args.join(' ')}`, {
       timeout: 5 * 60_000,

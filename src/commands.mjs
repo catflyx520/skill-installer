@@ -61,7 +61,13 @@ export function add(source, opts) {
           log(`  + ${AGENTS[id].label} (${r.mode}) -> ${r.dest}`);
         }
       }
-      manifest.skills[skill.name] = entry;
+      if (Object.keys(entry.agents).length === 0 && !fromHub) {
+        // No agent took it: keep neither a copy nor the name, as when the last agent is removed.
+        fs.rmSync(path.join(hubSkillsDir(), skill.name), { recursive: true, force: true });
+        delete manifest.skills[skill.name];
+      } else {
+        manifest.skills[skill.name] = entry;
+      }
       saveManifest(manifest); // save per skill so a later failure loses nothing
     }
     return failed ? 1 : 0;

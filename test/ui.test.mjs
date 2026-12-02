@@ -2,6 +2,7 @@
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
@@ -264,4 +265,13 @@ test('values that could become CLI options are refused', async () => {
   assert.equal((await post('remove', { name: '../escape' })).status, 400);
   assert.equal((await post('remove', { name: '--force' })).status, 400);
   assert.ok(!fs.existsSync(at('.skill-installer')));
+});
+
+test('an address that cannot be read is refused, and the server keeps running', async () => {
+  // fetch would tidy this address up first; any program on the computer can send it as it is.
+  const status = await new Promise((resolve, reject) => {
+    http.get({ host: '127.0.0.1', port: new URL(origin).port, path: '//[' }, (res) => resolve(res.statusCode)).on('error', reject);
+  });
+  assert.equal(status, 400);
+  assert.equal((await fetch(`${origin}/api/state`, { headers: headers() })).status, 200);
 });

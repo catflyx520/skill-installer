@@ -49,6 +49,7 @@ function main() {
   const { opts, positional } = parse(process.argv.slice(2));
   const [cmd, arg] = positional;
   if (opts.help || !cmd) { console.log(HELP); return cmd || opts.help ? 0 : 1; }
+  if (positional.length > 2) throw new Error(`Unexpected argument: ${positional[2]} (one source or name at a time)`);
   switch (cmd) {
     case 'add':
       if (!arg) throw new Error('Usage: skill-installer add <folder | owner/repo | git URL>');
