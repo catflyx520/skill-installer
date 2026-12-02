@@ -230,9 +230,13 @@ const usable = (agent) => agent.detected || countIn(agent) > 0;
 const list = (items) => items.join(t('sep'));
 const labels = (ids) => list(ids.map((id) => view.agents.find((a) => a.id === id)?.label ?? id));
 
-async function refresh() {
+// quiet: leave the page alone when nothing changed. Rendering replaces every button, and the
+// click that brought the window back began on a button that would then be gone.
+async function refresh(quiet) {
   try {
-    view = await backend.state();
+    const next = await backend.state();
+    if (quiet === true && JSON.stringify(next) === JSON.stringify(view)) return;
+    view = next;
     if (!view.agents.some((a) => a.id === tab && usable(a))) tab = view.agents.find(usable)?.id ?? null;
   } catch (e) {
     notice = { kind: 'error', text: e.message, action: e.action };
@@ -731,7 +735,7 @@ $('copy-btn').addEventListener('click', async () => {
     getSelection().selectAllChildren(cmd); // no clipboard access: leave it selected for Ctrl+C
   }
 });
-if (isLocal) window.addEventListener('focus', () => { if (!busy) refresh(); });
+if (isLocal) window.addEventListener('focus', () => { if (!busy) refresh(true); });
 else startMotion();
 applyLanguage();
 render();

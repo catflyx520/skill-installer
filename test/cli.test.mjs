@@ -210,3 +210,34 @@ test('clear errors for bad input', () => {
   fs.rmSync(at('.codex'), { recursive: true });
   assert.match(run('add', example).out, /No supported agent detected/);
 });
+
+test('a skill that no agent took is not kept', () => {
+  fs.mkdirSync(at('.claude', 'skills', 'pony-tails'), { recursive: true });
+  const r = run('add', example, '-a', 'claude');
+  assert.equal(r.code, 1);
+  assert.match(r.out, /skipped/);
+  assert.ok(!fs.existsSync(at('.skill-installer', 'skills', 'pony-tails')), 'no unused copy stays in the hub');
+  assert.match(run('list').out, /No skills installed/, 'and the name is still free');
+});
+
+test('a skill whose name cannot be used is left out, and the rest of the source still installs', () => {
+  const repo = at('repo');
+  for (const [folder, name] of [['good', 'good'], ['bad', 'My Bad Skill']]) {
+    fs.mkdirSync(path.join(repo, folder), { recursive: true });
+    fs.writeFileSync(path.join(repo, folder, 'SKILL.md'), `---\nname: ${name}\ndescription: test\n---\n`);
+  }
+  const r = run('add', repo);
+  assert.equal(r.code, 0, r.out);
+  assert.match(r.out, /Skipped: Invalid skill name "My Bad Skill"/);
+  assert.ok(fs.existsSync(at('.claude', 'skills', 'good', 'SKILL.md')));
+  // With nothing else to offer, the reason is the error.
+  assert.match(run('add', path.join(repo, 'bad')).out, /Error: Invalid skill name "My Bad Skill"/);
+});
+
+test('an argument nothing reads is an error, not silently dropped', () => {
+  run('add', example);
+  const r = run('remove', 'pony-tails', 'another-skill');
+  assert.equal(r.code, 1);
+  assert.match(r.out, /Unexpected argument: another-skill/);
+  assert.ok(fs.existsSync(skillFile('.claude', 'skills')), 'nothing was removed');
+});

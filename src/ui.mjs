@@ -171,8 +171,8 @@ export function startUi({ open = true } = {}) {
   const json = (res, code, value) => send(res, code, 'application/json; charset=utf-8', JSON.stringify(value));
 
   const server = http.createServer(async (req, res) => {
-    const url = new URL(req.url, 'http://127.0.0.1');
     try {
+      const url = new URL(req.url, 'http://127.0.0.1'); // throws on an address like //[
       if (req.method === 'GET' && url.pathname === '/') {
         if (url.searchParams.get('t') !== token) {
           return send(res, 403, 'text/plain; charset=utf-8', 'Open the full address printed by "skill-installer ui".\n');
@@ -206,7 +206,7 @@ export function startUi({ open = true } = {}) {
       }
       send(res, 404, 'text/plain; charset=utf-8', 'Not found\n');
     } catch (e) {
-      if (!res.headersSent) json(res, e instanceof BadRequest ? 400 : 500, { error: e.message });
+      if (!res.headersSent) json(res, e instanceof BadRequest || e.code === 'ERR_INVALID_URL' ? 400 : 500, { error: e.message });
     }
   });
 
