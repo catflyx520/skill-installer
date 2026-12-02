@@ -1,20 +1,21 @@
 # skill-installer — 交接说明
 
 一个零依赖的 Node CLI：一条命令把一个 agent skill 同时装进 Claude Code、Codex、Cursor、Gemini CLI。
-用户在 Windows 上用 PowerShell，用中文交流。用法见 README.md。
+用户在 Windows 上用 PowerShell，用中文交流。用法见 README.md，完整说明在 docs/USAGE.md。
 
 产品名是 Skill Installer，命令是 `skill-installer`，npm 包名是 `ai-skills-installer`。以前叫 skillhub，代码里“hub”指的仍然是存放 skill 的中央仓库（`~/.skill-installer`）。
 
-## 当前状态（2026-11-19）
+## 当前状态（2026-12-01）
 
 命令：`add` / `list` / `remove` / `agents` / `inspect` / `ui`。用户主要在页面里操作，不常用 CLI。`ui` 默认打开托管网站并让它连上本机的服务，本地页面是后备。页面除了 skill 还能装、看、卸载插件（Claude Code 和 Codex），命令行没有对应的插件命令。
 
 - 已验证：Windows（Node 24）上 `npm test` 全过；junction 的创建、识别、删除实测正常；页面的按名字搜索 GitHub、粘贴地址、选择 AI 安装、按 AI 查看、添加、删除、覆盖在浏览器里实测正常。
-- **npm 包名是 `ai-skills-installer`**（`skill-installer` 已被一个同类工具占用）。产品名和命令名仍是 `skill-installer`。`package.json` 的 `bin` 要保持只有一项，`npx ai-skills-installer` 靠这个找到命令。还没有发布。
+- 测试 CI（`.github/workflows/test.yml`）在推送到 `main` 和提 PR 时跑 `npm test`。从 2026-11-25 起它在 Linux 上用 Node 18、20、22 跑，一直通过。2026-12-01 加上了 macOS、Windows 和 Node 24，这部分还没推送过。**macOS 从没跑过测试**，当天新加的 5 个测试也只在 Windows 上跑过，所以第一次运行可能会暴露只在别的系统上出现的问题。
+- **npm 包名是 `ai-skills-installer`**（`skill-installer` 已被一个同类工具占用）。产品名和命令名仍是 `skill-installer`。`package.json` 的 `bin` 要保持只有一项，`npx ai-skills-installer` 靠这个找到命令。已发布，最新是 0.2.1（见“下一步”）。
 
 注意：真实运行会写入用户的 `~/.skill-installer` 和各工具的 skills 目录。手动测试时设 `SKILL_INSTALLER_USER_HOME` 指向临时目录；`npm test` 自己用临时目录。
 
-还没有 `git init`。
+2026-12-01 修了 6 个问题，还没有发布：没人接收的 skill 不再留在 hub 和清单里；一个名字不合法的 skill 不再挡住同一来源里的其他 skill；多余的命令行参数会报错；读不懂的请求地址不再让本地服务退出；找不到 `claude` / `codex` 命令时的提示不再依赖系统语言（中文 Windows 上原来是乱码）；切回窗口时内容没变就不重画页面（原来第一次点击会落空）。最后一项改了 `ui/app.js`，要按发布顺序走；其余只改了 CLI，发 npm 就行。
 
 ## 设计决定（改之前先了解原因）
 
@@ -64,7 +65,9 @@ src/ui.mjs          skill-installer ui 的本地服务和 API
 ui/                 页面（index.html、style.css、app.js、fonts/）
 skills/skill-installer/  让 agent 调用本 CLI 的 skill
 skill-installer-ui.cmd     Windows 双击启动
-test/skill-installer.test.mjs   端到端测试，spawn 真实 CLI
+test/cli.test.mjs        端到端测试，spawn 真实 CLI
+test/plugins.test.mjs    找不到工具命令时的提示
+test/search.test.mjs     搜索结果的排序
 test/ui.test.mjs         页面 API 的端到端测试
 examples/pony-tails/     测试用的占位 skill
 examples/fake-tool.mjs   测试里顶替 claude / codex 命令的假工具（不能放在 test/ 下，否则会被当成测试执行）
@@ -86,9 +89,9 @@ examples/fake-tool.mjs   测试里顶替 claude / codex 命令的假工具（不
 
 1. 已发布到 npm：`ai-skills-installer@0.2.1`（2026-11-24，默认打开 catfly.dev）。用发布的包实测过：命令打印的是 catfly.dev 的连接地址，Chrome 157 里打开后能连上本机。catfly.dev 上的页面固定在 Portfolio 的 `6dbe056`。`0.2.0` 是同一天早些时候发的，功能相同，默认打开 GitHub Pages。用发布的包实测过：`npx ai-skills-installer@latest ui` 启动后，线上网站在 Chrome 157 和 Edge 157 里能连上本机（无界面模式，用调试接口授予本地网络权限）。没测到的：Chrome 的权限弹窗本身、Safari、Firefox。Claude 桌面应用的内置浏览器会拦住这种连接，页面会显示“打开本地页面”的后备按钮。发布后 npm 要过几分钟才显示新版本（这次约 6 分钟）。再发新版本要先改 `package.json` 的 `version`，然后由用户自己运行 `npm publish`（账号开了两步验证，要输验证码）。新包第一次发布后 npm 会先放一个 `0.0.0-stage` 占位版本，几分钟后才换成真正的版本，这是正常流程。
 2. 演示页在 https://catflyx520.github.io/skill-installer/ ，由 `.github/workflows/pages.yml` 在 `ui/` 有改动并推到 `main` 时自动重新部署。代码在 GitHub 的 `skill-installer` 仓库。这个仓库的提交邮箱用的是 GitHub 的 noreply 地址（只设在本仓库的 git 配置里），不要改回去。
-2. `doctor`：检查断链、缺失的 SKILL.md、清单与磁盘不一致（页面里已能看到“已损坏”）。
-3. `sync`：导出/导入清单，换电脑一键还原。
-4. 项目级安装（`.claude/skills/`、`.agents/skills/` 等）。
-5. 命令行的 `update [name]`（页面已有更新按钮）。
+3. `doctor`：检查断链、缺失的 SKILL.md、清单与磁盘不一致（页面里已能看到“已损坏”）。
+4. `sync`：导出/导入清单，换电脑一键还原。
+5. 项目级安装（`.claude/skills/`、`.agents/skills/` 等）。
+6. 命令行的 `update [name]`（页面已有更新按钮）。
 
-新功能请配端到端测试，沿用 `test/skill-installer.test.mjs` 的写法。
+新功能请配端到端测试，沿用 `test/cli.test.mjs` 的写法。
